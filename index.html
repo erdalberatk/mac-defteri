@@ -5,12 +5,13 @@
   Bu kod yalnızca incelenmek üzere paylaşılmıştır. İzin alınmadan kopyalanamaz,
   değiştirilemez, dağıtılamaz ve ticari amaçla kullanılamaz.
 -->
-<html lang="tr">
+<html lang="tr" data-theme="light">
 <meta charset="utf-8">
 <title>Maç Defteri</title>
 <meta name="author" content="ChefSoft">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#12296B">
+<script>/* Tema: kayıtlı seçim yoksa açık */try{if(localStorage.getItem('macdefteri.theme')==='dark'){document.documentElement.dataset.theme='dark';document.querySelector('meta[name=theme-color]').content='#0E1C45'}}catch(e){}</script>
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -31,10 +32,6 @@
   --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
   --body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0A1120; --surface:#121B30; --surface2:#1A2540; --ink:#E7ECF6; --muted:#97A3BC; --line:#25314C;
-  --brand:#0E1C45; --brand-ink:#FFFFFF; --accent:#86A8FF; --accent-soft:#1D2D57;
-  --good:#5ED68A; --good-bg:#10301E; --bad:#FF8A80; --bad-bg:#3A1716; --neu:#B7C1D6; --neu-bg:#1E2944; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0A1120; --surface:#121B30; --surface2:#1A2540; --ink:#E7ECF6; --muted:#97A3BC; --line:#25314C;
   --brand:#0E1C45; --brand-ink:#FFFFFF; --accent:#86A8FF; --accent-soft:#1D2D57;
@@ -273,7 +270,8 @@ input[type=date]{border:1.5px solid var(--line);border-radius:10px;padding:8px 1
 
 /* ---- Rapor: maç listesi ---- */
 :root{--warn:#8A5300;--warn-bg:#FFF0D2}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--warn:#FFC266;--warn-bg:#3A2A0C}}
++
+
 :root[data-theme="dark"]{--warn:#FFC266;--warn-bg:#3A2A0C}
 .mlist{list-style:none;margin:0;padding:0}
 .mlist li{display:flex;align-items:center;border-top:1px solid var(--line)}
@@ -350,6 +348,15 @@ input[type=date]{border:1.5px solid var(--line);border-radius:10px;padding:8px 1
 .chk input:focus-visible+span{outline:2.5px solid var(--accent);outline-offset:2px}
 #toast.long{white-space:normal;border-radius:14px;text-align:center;width:max-content}
 .sheet.noanim{animation:none}
+.themerow{display:flex;align-items:center;gap:10px;padding:12px 14px}
+.themerow .grow{flex:1;min-width:0}
+.tsw{position:relative;width:52px;height:30px;flex:none;border-radius:99px;background:var(--surface2);border:1px solid var(--line);padding:0;transition:background .25s}
+.tsw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .25s cubic-bezier(.3,.7,.3,1)}
+.tsw[aria-checked="true"]{background:var(--accent)}
+.tsw[aria-checked="true"]::after{transform:translateX(22px)}
+.tic{width:20px;height:20px;flex:none;transition:opacity .25s,transform .35s}
+.tic.sun{color:#F2A900}.tic.moon{color:#AFC4FF}
+.themerow:not(.dark) .tic.moon,.themerow.dark .tic.sun{opacity:0;transform:scale(.4) rotate(-40deg)}
 .mstat{flex:none;font-size:12.5px;color:var(--muted);padding-left:8px}
 
 #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:99px;font-weight:600;font-size:14px;pointer-events:none;transition:.2s;z-index:40;max-width:calc(100% - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -434,7 +441,7 @@ input[type=date]{border:1.5px solid var(--line);border-radius:10px;padding:8px 1
 <script>
 (function(){
 'use strict';
-const KEY='macdefteri.v1', INTRO_KEY='macdefteri.intro', BUILD_KEY='macdefteri.build', BUILD='2026-12-15', VER=4, DAY=864e5, REMIND_DAYS=3;
+const KEY='macdefteri.v1', INTRO_KEY='macdefteri.intro', BUILD_KEY='macdefteri.build', BUILD='2026-12-15b', VER=4, DAY=864e5, REMIND_DAYS=3;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return''}catch(e){return(e&&e.name)||'err'}}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let n=0; const uid=p=>p+(n++).toString(36)+Math.random().toString(36).slice(2,7);
@@ -1225,6 +1232,21 @@ function applyData(d){
 }
 const needRemind=()=>!S.match.sample&&Date.now()-(S.backupAt||0)>REMIND_DAYS*DAY&&Date.now()-(S.remindAt||0)>DAY;
 
+/* Görünüm: sola = açık (güneş), sağa = koyu (hilal) */
+const THEME_KEY='macdefteri.theme';
+const isDark=()=>document.documentElement.dataset.theme==='dark';
+function themeRow(){const d=isDark();
+  return`<div class="card themerow${d?' dark':''}"><span class="grow"><b>Görünüm</b><div class="sub">${d?'Koyu tema':'Açık tema'}</div></span>
+  <svg class="tic sun" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+  <button class="tsw" role="switch" aria-checked="${d}" aria-label="Koyu tema" data-act="theme"></button>
+  <svg class="tic moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></div>`}
+function setTheme(dark){
+  const r=document.documentElement;if(dark)r.dataset.theme='dark';else r.dataset.theme='light';
+  store.set(THEME_KEY,dark?'dark':'light');
+  const mc=document.querySelector('meta[name=theme-color]');if(mc)mc.content=dark?'#0E1C45':'#12296B';
+  const row=document.querySelector('.themerow');
+  if(row){row.classList.toggle('dark',dark);row.querySelector('.tsw').setAttribute('aria-checked',dark);row.querySelector('.sub').textContent=dark?'Koyu tema':'Açık tema'}
+}
 function viewTeam(){
   const m=S.match,f=m.format,conf=ui.confirm;
   const lu=p=>{const st=m.onCourt.includes(p.id)?'s':m.bench.includes(p.id)?'b':'x';
@@ -1247,6 +1269,7 @@ function viewTeam(){
     :'Bu maçta kayıt yok, geçmişe kaydedilmeyecek.';
   const sh=canShare();
   return `${sampleNote()}
+  ${themeRow()}
   <div class="sec-h"><h2>Maç bilgisi</h2></div>
   <section class="card form">
     <label class="f" for="oppName">Rakip takım (zorunlu)<input id="oppName" type="text" value="${esc(m.opp)}" placeholder="Rakip takımın adı" autocomplete="off"></label>
@@ -1393,6 +1416,7 @@ function goTop(){document.querySelector('main').scrollTop=0}
 /* ---- Olaylar ---- */
 let ballAngle=0;
 const H={
+  theme:()=>setTheme(!isDark()),
   catedit:b=>{ui.catEdit=b.dataset.c;ui.catDel=null;ui.edit=null;render();const f=document.getElementById('cName');if(f){f.focus();f.select()}},
   catcancel:()=>{ui.catEdit=null;ui.catDel=null;render()},
   cathide:b=>{const c=b.dataset.c,list=S.actions.filter(a=>a.cat===c),hide=!list.every(a=>a.hidden);list.forEach(a=>a.hidden=hide);save();render();toast(`“${c}” ${hide?'gizlendi':'gösteriliyor'}`)},
