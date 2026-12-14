@@ -35,8 +35,12 @@ Bu uygulama bir voleybol antrenörünün gerçek ihtiyacından doğdu. Antrenör
 
 ## Ekran görüntüleri
 
-<!-- Görseller eklenecek: screenshots/canli.png, screenshots/degistir.png, screenshots/rapor.png -->
-_Yakında._
+<p align="center">
+  <img src="screenshots/canli.jpg" width="240" alt="Canlı giriş: solda sahadaki oyuncular, sağda eylemler">
+  <img src="screenshots/degistir.jpg" width="240" alt="Oyuncu değişikliği: alttan açılan kaydırmalı yedek listesi">
+  <img src="screenshots/rapor.jpg" width="240" alt="Maç raporu: set sonuçları ve özet">
+</p>
+<p align="center"><sub>Canlı giriş · Oyuncu değişikliği · Rapor</sub></p>
 
 ## Teknik
 
