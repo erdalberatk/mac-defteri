@@ -444,7 +444,7 @@ input[type=date]{border:1.5px solid var(--line);border-radius:10px;padding:8px 1
 <script>
 (function(){
 'use strict';
-const KEY='macdefteri.v1', INTRO_KEY='macdefteri.intro', BUILD_KEY='macdefteri.build', BUILD='2026-12-15e', VER=4, DAY=864e5, REMIND_DAYS=3;
+const KEY='macdefteri.v1', INTRO_KEY='macdefteri.intro', BUILD_KEY='macdefteri.build', BUILD='2026-12-16', VER=4, DAY=864e5, REMIND_DAYS=3;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return''}catch(e){return(e&&e.name)||'err'}}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let n=0; const uid=p=>p+(n++).toString(36)+Math.random().toString(36).slice(2,7);
@@ -461,6 +461,8 @@ const CATS0=[
   ['Basit hata',[['Ayak / çizgi','them'],['File','them'],['Dört vuruş','them'],['Rotasyon','them']]]
 ];
 const PLAYERS0=[[1,'Ahmet Yılmaz','Pasör'],[4,'Emre Kaya','Smaçör'],[7,'Burak Demir','Smaçör'],[9,'Mert Şahin','Orta oyuncu'],[11,'Can Arslan','Orta oyuncu'],[14,'Oğuz Çelik','Pasör çaprazı'],[2,'Kerem Aydın','Libero'],[5,'Yusuf Koç','Smaçör'],[12,'Deniz Öztürk','Orta oyuncu'],[16,'Arda Polat','Pasör']];
+/* Takımın başlangıç kadrosu (forma no, ad). Mevkiler hoca tarafından Maç → Takım kadrosu → Düzenle ile seçilir. */
+const TEAM0=[[1,'Erdal'],[2,'Berat'],[3,'Muhammet'],[4,'Erol'],[5,'Selçuk']];
 const EFF={us:'Bize sayı',them:'Rakibe sayı',none:'Skoru etkilemez'};
 const MODES={bo3:'3 set üzerinden (2 alan kazanır)',bo5:'5 set üzerinden (3 alan kazanır)',free:'Serbest (“Maçı bitir” ile biter)'};
 const AY=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
@@ -626,6 +628,12 @@ const sv=m=>m===S.match?9e15:(m.savedAt||0);
 const cmpDate=(a,b)=>(b.date||'').localeCompare(a.date||'')||sv(b)-sv(a);
 
 /* ---- Örnek veriler: 3 geçmiş maç + devam eden maç ---- */
+/* Temiz başlangıç: sadece takım oyuncuları, maç geçmişi yok, boş yeni maç */
+function cleanState(){
+  S={v:VER,players:TEAM0.map(([no,name])=>({id:uid('p'),no,name,pos:''})),actions:defaultActions(),match:null,archive:[],backupAt:null};
+  S.match=freshMatch();S.match.starters=S.players.map(p=>p.id);S.match.onCourt=S.match.starters.slice();S.match.bench=[];
+  save();return S;
+}
 function sampleState(){mute++;try{buildSample()}finally{mute--}save();return S}
 function buildSample(){
   S={v:VER,players:PLAYERS0.map(([no,name,pos])=>({id:uid('p'),no,name,pos})),actions:defaultActions(),match:null,archive:[],backupAt:null};
@@ -704,8 +712,12 @@ function removeAction(aid){
   recalcCur();
 }
 const validState=x=>!!(x&&Array.isArray(x.players)&&Array.isArray(x.actions)&&x.match&&typeof x.match==='object'&&Array.isArray(x.match.events));
-try{const raw=store.get(KEY);if(raw){const x=JSON.parse(raw);if(validState(x))S=x}}catch(e){}
-if(!S)sampleState();else migrate();
+/* Teslim öncesi bir kerelik temizlik (2026-12-15): denemelerden kalan maçlar ve örnek oyuncular silinir. */
+const RESET_KEY='macdefteri.reset1';
+const fresh=!store.get(RESET_KEY);
+try{const raw=fresh?null:store.get(KEY);if(raw){const x=JSON.parse(raw);if(validState(x))S=x}}catch(e){}
+if(!S)cleanState();else migrate();
+if(fresh)store.set(RESET_KEY,'1');
 if(!ui.bulkCat)ui.bulkCat=cats()[0];
 
 /* ---- Görünümler ---- */
