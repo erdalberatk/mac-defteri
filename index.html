@@ -9,6 +9,14 @@
 <meta charset="utf-8">
 <title>Maç Defteri</title>
 <meta name="author" content="ChefSoft">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12296B">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maç Defteri">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -415,9 +423,9 @@ input[type=date]{border:1.5px solid var(--line);border-radius:10px;padding:8px 1
 
 <nav class="tabs gut" aria-label="Bölümler">
   <div class="wrap">
-    <button class="tab" data-act="tab" data-tab="live"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Canlı</button>
+    <button class="tab" data-act="tab" data-tab="team"><svg viewBox="0 0 24 24"><path d="M4 21V7M20 21V7M4 7h16M4 15h16"/><path d="M8 7v8M12 7v8M16 7v8M4 11h16"/></svg>Maç</button>
     <button class="tab" data-act="tab" data-tab="bulk"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Kâğıttan</button>
-    <button class="tab center" data-act="tab" data-tab="team"><span class="cball"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#ball"/></svg></span>Maç</button>
+    <button class="tab center" data-act="tab" data-tab="live"><span class="cball"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#ball"/></svg></span>Canlı</button>
     <button class="tab" data-act="tab" data-tab="report"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Rapor</button>
     <button class="tab" data-act="tab" data-tab="actions"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Eylemler</button>
   </div>
@@ -426,7 +434,7 @@ input[type=date]{border:1.5px solid var(--line);border-radius:10px;padding:8px 1
 <script>
 (function(){
 'use strict';
-const KEY='macdefteri.v1', INTRO_KEY='macdefteri.intro', VER=4, DAY=864e5, REMIND_DAYS=3;
+const KEY='macdefteri.v1', INTRO_KEY='macdefteri.intro', BUILD_KEY='macdefteri.build', BUILD='2026-12-15', VER=4, DAY=864e5, REMIND_DAYS=3;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return''}catch(e){return(e&&e.name)||'err'}}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let n=0; const uid=p=>p+(n++).toString(36)+Math.random().toString(36).slice(2,7);
@@ -1395,7 +1403,7 @@ const H={
     save();render();toast(k?`${k} hazır eylem geri getirildi`:'Hazır eylemlerin hepsi zaten var');
   },
   tab:b=>{
-    if(b.dataset.tab==='team'&&ui.tab!=='team'){ballAngle+=180;const s=document.querySelector('.cball svg');if(s)s.style.transform=`rotate(${ballAngle}deg)`}
+    if(b.dataset.tab==='live'&&ui.tab!=='live'){ballAngle+=180;const s=document.querySelector('.cball svg');if(s)s.style.transform=`rotate(${ballAngle}deg)`}
     ui.tab=b.dataset.tab;ui.confirm=null;ui.sheet=null;ui.pedit=null;ui.edit=null;ui.delAsk=null;ui.catEdit=null;ui.catDel=null;ui.rDel=false;render();goTop()},
   howis:()=>{if(ui.sel){ui.sheet={kind:'stats',pid:ui.sel};render()}},
   subopen:()=>{if(ui.sel){ui.sheet={kind:'sub',pid:ui.sel};render()}},
@@ -1592,5 +1600,10 @@ intro.addEventListener('click',closeIntro);
 
 render();
 if(!store.get(INTRO_KEY))playIntro();else bounce('hop2');
+/* Yeni sürümle ilk açılışta haber ver (BUILD her yayında değişir) */
+{const last=store.get(BUILD_KEY);if(last&&last!==BUILD)setTimeout(()=>toast('Uygulama güncellendi'),900);if(last!==BUILD)store.set(BUILD_KEY,BUILD)}
+/* İnternetsiz çalışma: sadece gerçek web adresinde (GitHub) — dosyadan açılınca ya da başka sayfanın içindeyken kurulmaz */
+try{if('serviceWorker' in navigator&&window.top===window&&(location.protocol==='https:'||location.hostname==='localhost'))
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}catch(e){}
 })();
 </script>
