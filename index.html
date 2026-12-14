@@ -441,7 +441,7 @@ input[type=date]{border:1.5px solid var(--line);border-radius:10px;padding:8px 1
 <script>
 (function(){
 'use strict';
-const KEY='macdefteri.v1', INTRO_KEY='macdefteri.intro', BUILD_KEY='macdefteri.build', BUILD='2026-12-15b', VER=4, DAY=864e5, REMIND_DAYS=3;
+const KEY='macdefteri.v1', INTRO_KEY='macdefteri.intro', BUILD_KEY='macdefteri.build', BUILD='2026-12-15c', VER=4, DAY=864e5, REMIND_DAYS=3;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return''}catch(e){return(e&&e.name)||'err'}}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let n=0; const uid=p=>p+(n++).toString(36)+Math.random().toString(36).slice(2,7);
@@ -537,7 +537,7 @@ function recalcCur(){const m=M();if(m.manual){m.cur=m.manualSets.length;return}c
 function setWarn(i){
   const m=M();if(m.manual)return false;
   if(i<m.cur)return!setOver(i);
-  if(i!==m.cur||m.format.mode==='free')return false;
+  if(i!==m.cur||m.format.mode==='free'||m.early)return false;
   const done=m===S.match?false:m.status==='done',s=setScore(i);
   return done&&s.us+s.th>0&&!setOver(i);
 }
@@ -562,7 +562,7 @@ function doSub(outId,inId){
   save();return'ok';
 }
 function undo(){
-  const m=S.match;if(m.ended){m.ended=false;save();return{reopen:true}}
+  const m=S.match;if(m.ended){m.ended=false;delete m.early;save();return{reopen:true}}
   const e=m.events.pop();if(!e)return null;
   if(e.aid===SUB){const i=m.onCourt.indexOf(e.in);if(i>=0)m.onCourt[i]=e.out;m.bench=m.bench.filter(x=>x!==e.out);if(!m.bench.includes(e.in))m.bench.push(e.in)}
   m.cur=e.set;save();return e;
@@ -614,7 +614,7 @@ function resumeMatch(id){
   /* Bu maçta kullanılmış ama sonradan silinmiş eylemleri gizli olarak geri ekle: skor bozulmasın */
   const used=new Set(r.events.map(e=>e.aid));for(const p in r.bulk)for(const a in r.bulk[p])used.add(a);
   r.snap.actions.forEach(a=>{if(used.has(a.id)&&!S.actions.some(x=>x.id===a.id))S.actions.push(Object.assign({},a,{hidden:true}))});
-  const m=clone(r);['snap','status','result','savedAt'].forEach(k=>delete m[k]);m.ended=false;
+  const m=clone(r);['snap','status','result','savedAt','early'].forEach(k=>delete m[k]);m.ended=false;
   const ok=pid=>S.players.some(p=>p.id===pid);
   m.onCourt=(m.onCourt||[]).filter(ok);m.bench=(m.bench||[]).filter(ok);m.starters=(m.starters||[]).filter(ok);
   S.match=m;recalcCur();return true;
@@ -932,11 +932,11 @@ function playerCards(m,c){
 function setsLine(m){const out=[];for(let i=0;i<Math.min(m.cur+1,maxSets());i++){const x=setScore(i);if(i===m.cur&&x.us+x.th===0)continue;out.push(`${x.us}–${x.th}`)}return out.join(', ')}
 function viewMatchReport(m){return inM(m,()=>{
   const isCur=m===S.match,c=counts(),w=setsWon(),over=isCur?matchOver():m.status==='done',res=over?resultOf(m):null;
-  const status=isCur?(over?'Maç bitti':'Maç sürüyor'):m.status==='half'?'Yarım kaldı':m.manual?'Elle eklendi':'Bitti';
+  const status=isCur?(over?(m.early?'Maç burada bitirildi':'Maç bitti'):'Maç sürüyor'):m.status==='half'?'Yarım kaldı':m.manual?'Elle eklendi':m.early?'Burada bitirildi':'Bitti';
   const meta=[longDate(m.date),m.type,m.venue].filter(Boolean).join(' · ');
   const nS=Math.min(m.cur+1,maxSets());
   const sets=[...Array(nS)].map((_,i)=>{const x=setScore(i);if(i===m.cur&&x.us+x.th===0)return'';
-    const lab=setWarn(i)?'<em class="w">⚠ Skor tutmuyor</em>':i<m.cur?`<em>${x.us>x.th?'Kazandık':x.th>x.us?'Kaybettik':'Berabere'}</em>`:`<em>${isCur?'Devam ediyor':'Yarım kaldı'}</em>`;
+    const lab=setWarn(i)?'<em class="w">⚠ Skor tutmuyor</em>':i<m.cur?`<em>${x.us>x.th?'Kazandık':x.th>x.us?'Kaybettik':'Berabere'}</em>`:`<em>${isCur&&!m.ended?'Devam ediyor':'Yarıda kaldı'}</em>`;
     return`<li><span>${i+1}. set</span><b>${x.us}–${x.th}</b>${lab}</li>`}).join('');
   const warn=anyWarn()?`<div class="wnote">⚠ Bazı setlerin skoru tutmuyor: eksik ya da fazla kayıt var. Aşağıdaki <b>Maç akışı</b>ndan düzeltebilirsin.${isCur?'':' Düzelene kadar maç sonucu (G/M) değişmez.'}</div>`:'';
   let own=0,oppErr=0,ourErr=0,oppPt=0;
@@ -1260,10 +1260,13 @@ function viewTeam(){
         <div class="row"><button class="primary" style="flex:1">Kaydet</button><button type="button" class="ghost" style="flex:1" data-act="pcancel">Vazgeç</button></div>
         <button type="button" class="linkdel" data-act="delp" data-id="${p.id}">Oyuncuyu takımdan sil</button></form></li>`
     :`<li><span class="num">${p.no}</span><span class="grow">${esc(p.name)}<div class="sub">${esc(p.pos)}</div></span><button class="sw" data-act="pedit" data-id="${p.id}">Düzenle</button></li>`).join('');
-  const endBox=f.mode!=='free'?'':m.ended
-    ?`<div class="row"><span class="muted" style="flex:1;align-self:center">Maç bitirildi.</span><button class="ghost" data-act="reopen">Maçı yeniden aç</button></div>`
-    :conf==='end'?`<p style="margin:0">Maç bitirilsin mi? Sonra yeniden açabilirsin.</p><div class="row"><button class="danger" style="flex:1" data-act="endyes">Evet, bitir</button><button class="ghost" style="flex:1" data-act="cancel">Vazgeç</button></div>`
-    :`<button class="ghost" data-act="endask">Maçı bitir</button>`;
+  /* Serbest: "Maçı bitir". 3/5 set: maç kendiliğinden biter; yarıda kalırsa "Maçı burada bitir" (o anki setlerle). */
+  const free=f.mode==='free',sw=setsWon(),swTxt=`Setler ${sw.a}–${sw.b}`;
+  const endBox=m.ended
+    ?`<div class="row"><span class="muted" style="flex:1;align-self:center">${m.early?`Maç burada bitirildi · ${swTxt}`:'Maç bitirildi.'}</span><button class="ghost" data-act="reopen">Maçı yeniden aç</button></div>`
+    :!free&&(matchOver()||!hasData(m))?''
+    :conf==='end'?`<p style="margin:0">${free?'Maç bitirilsin mi?':`Maç şu anki skorla bitmiş sayılsın mı? <b>${swTxt}</b>. ${sw.a>sw.b?'Galibiyet (G) yazılır.':sw.b>sw.a?'Mağlubiyet (M) yazılır.':'Setler eşit, G/M yazılmaz.'}`} Sonra yeniden açabilirsin.</p><div class="row"><button class="danger" style="flex:1" data-act="endyes">Evet, bitir</button><button class="ghost" style="flex:1" data-act="cancel">Vazgeç</button></div>`
+    :`<button class="ghost" data-act="endask">${free?'Maçı bitir':'Maçı burada bitir'}</button>${free?'':'<p class="foot" style="margin:0">Maç yarıda kaldıysa (örneğin hazırlık maçı kesildiyse) o anki setlerle bitirir.</p>'}`;
   const newText=m.sample?'Örnek maçlar silinecek, kendi maçına başlıyorsun.'
     :hasData(m)?`Bu maç Rapor’daki <b>Geçmiş maçlar</b>a kaydedilecek${matchOver()?'':' (bitmediği için “yarım” olarak, sonra devam edebilirsin)'}.`
     :'Bu maçta kayıt yok, geçmişe kaydedilmeyecek.';
@@ -1451,8 +1454,8 @@ const H={
   pedit:b=>{ui.pedit=b.dataset.id;render()},
   pcancel:()=>{ui.pedit=null;render()},
   endask:()=>{ui.confirm='end';render()},
-  endyes:()=>{S.match.ended=true;ui.confirm=null;ui.sel=null;if(needRemind())ui.sheet={kind:'remind'};save();render();toast('Maç bitirildi')},
-  reopen:()=>{S.match.ended=false;save();render();toast('Maç yeniden açıldı')},
+  endyes:()=>{S.match.ended=true;if(S.match.format.mode!=='free')S.match.early=true;ui.confirm=null;ui.sel=null;if(needRemind())ui.sheet={kind:'remind'};save();render();toast('Maç bitirildi')},
+  reopen:()=>{S.match.ended=false;delete S.match.early;save();render();toast('Maç yeniden açıldı')},
   sel:b=>{ui.sel=ui.sel===b.dataset.id?null:b.dataset.id;render()},
   act:b=>{if(matchOver())return toast('Maç bitti, yeni kayıt eklenemez');if(!ui.sel)return toast('Önce soldan oyuncuya dokun');const p=P(ui.sel),a=A(b.dataset.id);const res=addEvent(ui.sel,a.id);ui.sel=null;render();afterEvent(res,`${p.no} ${first(p.name)} · ${a.cat}: ${a.name}`,a.id)},
   opp:b=>{const id=b.dataset.id;const res=addEvent(null,id);render();afterEvent(res,id===OPP_ERR?'Rakip hatası · +1 biz':'Rakip sayısı · +1 rakip',id)},
@@ -1543,7 +1546,7 @@ document.addEventListener('change',e=>{
   if(['mMode','mPts','mLast','mSub'].includes(id)){
     const f=m.format,num=d=>{const v=parseInt(val,10);return isNaN(v)?d:Math.min(50,Math.max(5,v))};
     if(id==='mMode')f.mode=val;if(id==='mPts')f.pts=num(25);if(id==='mLast')f.lastPts=num(15);if(id==='mSub')f.subLimit=parseInt(val,10)||0;
-    if(f.mode!=='free')m.ended=false;
+    if(f.mode!=='free'){m.ended=false;delete m.early}
     recalcCur();save();render();
   }
 });
